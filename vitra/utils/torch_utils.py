@@ -129,6 +129,12 @@ def check_bloat16_supported() -> bool:
         import torch.cuda.nccl as nccl
         import torch.distributed as dist
 
+        # ROCm/HIP builds expose BF16 through torch.cuda, while torch.version.cuda
+        # is None and the runtime version lives in torch.version.hip. Gate directly
+        # on the hardware capability check instead of the CUDA version/NCCL checks.
+        if getattr(torch.version, "hip", None) is not None:
+            return bool(torch.cuda.is_bf16_supported())
+
         return (
             (torch.version.cuda is not None)
             and torch.cuda.is_bf16_supported()
